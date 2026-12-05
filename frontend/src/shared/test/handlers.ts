@@ -39,7 +39,7 @@ function borrowRequestStub() {
 /**
  * Defaults describe a signed-out client talking to an otherwise empty backend.
  * Tests override with `server.use(...)`; the suite runs with
- * `onUnhandledRequest: "error"`, so anything missing here fails loudly.
+ * `onUnhandledFrame: "error"`, so anything missing here fails loudly.
  */
 export const handlers = [
   http.get("*/api/v1/health_check", () => HttpResponse.json({ status: "ok" })),
