@@ -1,6 +1,6 @@
 use crate::domain::GuestRegistrationCode;
 use anyhow::Context;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use redis::aio::ConnectionManager;
 use secrecy::{ExposeSecret, Secret};
 use sha2::Sha256;
