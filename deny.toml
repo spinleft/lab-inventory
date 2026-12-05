@@ -14,6 +14,9 @@ ignore = [
     # 替代方案是 time / jiff。backend 里 chrono 的 DateTime/NaiveDate/Duration 用得很广,
     # 换 crate 得单独做一次改动,换掉之后把这条删掉。
     "RUSTSEC-2026-0543",
+    # actix-web 4.20 requires cookie 0.16.2, for which no patched 0.16.x release exists.
+    # This advisory requires forking before issuing private cookies; the backend does not fork.
+    "RUSTSEC-2026-0594",
 ]
 
 [licenses]
