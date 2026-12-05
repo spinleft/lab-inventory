@@ -180,7 +180,7 @@ pub async fn sign_federation_request(
 ) -> Vec<(String, String)> {
     use base64::Engine as _;
     use base64::engine::general_purpose::STANDARD;
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     use sha2::{Digest, Sha256};
 
     // The node id on the wire is the sender's own identity, which the receiver
