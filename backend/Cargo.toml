@@ -27,7 +27,7 @@ actix-multipart = "0.8"
 actix-session = { version = "0.12", features = ["redis-session-rustls"] }
 actix-web = "4.20"
 anyhow = "1"
-argon2 = { version = "0.5", features = ["std"] }
+argon2 = { version = "0.6", features = ["std"] }
 base64 = "0.22"
 chrono = { version = "0.4.22", default-features = false, features = ["clock", "serde"] }
 config = { version = "0.15", default-features = false, features = ["yaml"] }
