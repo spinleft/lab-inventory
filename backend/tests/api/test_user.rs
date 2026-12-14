@@ -34,7 +34,7 @@ impl TestUser {
     }
 
     pub async fn store(&self, pool: &PgPool) {
-        let salt = SaltString::generate(&mut rand::thread_rng());
+        let salt = SaltString::generate(argon2::password_hash::rand_core::OsRng);
         let password_hash = Argon2::new(
             Algorithm::Argon2id,
             Version::V0x13,
