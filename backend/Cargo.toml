@@ -37,7 +37,7 @@ rand = { version = "0.8", features = ["std_rng"] }
 redis = { version = "1.6", features = ["connection-manager", "tokio-comp"] }
 reqwest = { version = "0.13", default-features = false, features = [
     "json",
-    "rustls-tls",
+    "rustls",
     "stream",
 ] }
 secrecy = { version = "0.8", features = ["serde"] }
@@ -77,7 +77,7 @@ validator = "0.21"
 reqwest = { version = "0.13", default-features = false, features = [
     "json",
     "multipart",
-    "rustls-tls",
+    "rustls",
     "cookies",
 ] }
 claims = "0.8"
