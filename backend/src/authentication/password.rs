@@ -132,17 +132,15 @@ fn verify_password_hash(
 }
 
 pub fn compute_password_hash(password: Secret<String>) -> Result<Secret<String>, anyhow::Error> {
-    use argon2::password_hash::SaltString;
     use argon2::{Algorithm, PasswordHasher, Version};
 
-    let salt = SaltString::generate(&mut rand::thread_rng());
     let password_hash = Argon2::new(
         Algorithm::Argon2id,
         Version::V0x13,
         argon2::Params::new(15000, 2, 1, None)
             .expect("Argon2 parameters are valid: m_cost=15000, t_cost=2, p_cost=1"),
     )
-    .hash_password(password.expose_secret().as_bytes(), &salt)?
+    .hash_password(password.expose_secret().as_bytes())?
     .to_string();
     Ok(Secret::new(password_hash))
 }
