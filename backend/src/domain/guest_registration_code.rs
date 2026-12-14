@@ -1,5 +1,4 @@
 use rand::Rng;
-use rand::rngs::OsRng;
 use secrecy::{ExposeSecret, Secret};
 
 #[derive(Debug)]
@@ -16,7 +15,8 @@ impl GuestRegistrationCode {
     }
 
     pub fn generate() -> Self {
-        let value = OsRng.gen_range(0..1_000_000);
+        let mut rng = rand::rng();
+        let value = rng.next_u32() % 1_000_000;
         Self(Secret::new(format!("{value:06}")))
     }
 }

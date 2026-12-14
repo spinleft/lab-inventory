@@ -9,8 +9,7 @@ use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use chrono::Utc;
 use hmac::{Hmac, KeyInit, Mac};
-use rand::RngCore;
-use rand::rngs::OsRng;
+use rand::Rng;
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -92,7 +91,8 @@ pub(super) struct InboundFederationContext {
 
 pub(super) fn generate_token(byte_len: usize) -> String {
     let mut bytes = vec![0; byte_len];
-    OsRng.fill_bytes(&mut bytes);
+    let mut rng = rand::rng();
+    rng.fill_bytes(&mut bytes);
     URL_SAFE_NO_PAD.encode(bytes)
 }
 
