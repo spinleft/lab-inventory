@@ -71,7 +71,7 @@ tracing-subscriber = { version = "0.3", features = ["registry", "env-filter"] }
 unicode-segmentation = "1.13"
 url = "2.5.9"
 uuid = { version = "1", features = ["v4", "serde"] }
-validator = "0.20"
+validator = "0.21"
 
 [dev-dependencies]
 reqwest = { version = "0.12", default-features = false, features = [
