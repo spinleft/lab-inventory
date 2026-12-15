@@ -46,8 +46,6 @@ mod tests {
     use claims::assert_err;
     use fake::Fake;
     use fake::faker::internet::en::SafeEmail;
-    use rand::SeedableRng;
-    use rand::rngs::StdRng;
 
     #[test]
     fn empty_string_is_rejected() {
@@ -71,9 +69,8 @@ mod tests {
     struct ValidEmailFixture(pub String);
 
     impl quickcheck::Arbitrary for ValidEmailFixture {
-        fn arbitrary(g: &mut quickcheck::Gen) -> Self {
-            let mut rng = StdRng::seed_from_u64(u64::arbitrary(g));
-            let email = SafeEmail().fake_with_rng(&mut rng);
+        fn arbitrary(_g: &mut quickcheck::Gen) -> Self {
+            let email: String = SafeEmail().fake();
 
             Self(email)
         }
