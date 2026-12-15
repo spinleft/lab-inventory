@@ -27,17 +27,17 @@ actix-multipart = "0.8"
 actix-session = { version = "0.12", features = ["redis-session-rustls"] }
 actix-web = "4.20"
 anyhow = "1"
-argon2 = { version = "0.6", features = ["alloc", "getrandom", "password-hash"] }
+argon2 = { version = "0.6" }
 base64 = "0.22"
 chrono = { version = "0.4.22", default-features = false, features = ["clock", "serde"] }
 config = { version = "0.15", default-features = false, features = ["yaml"] }
 futures-util = "0.3"
 hmac = "0.13"
-rand = { version = "0.8", features = ["std_rng"] }
+rand = { version = "0.10", features = ["std_rng"] }
 redis = { version = "1.6", features = ["connection-manager", "tokio-comp"] }
-reqwest = { version = "0.12", default-features = false, features = [
+reqwest = { version = "0.13", default-features = false, features = [
     "json",
-    "rustls-tls",
+    "rustls",
     "stream",
 ] }
 secrecy = { version = "0.8", features = ["serde"] }
@@ -71,13 +71,13 @@ tracing-subscriber = { version = "0.3", features = ["registry", "env-filter"] }
 unicode-segmentation = "1.13"
 url = "2.5.9"
 uuid = { version = "1", features = ["v4", "serde"] }
-validator = "0.20"
+validator = "0.21"
 
 [dev-dependencies]
-reqwest = { version = "0.12", default-features = false, features = [
+reqwest = { version = "0.13", default-features = false, features = [
     "json",
     "multipart",
-    "rustls-tls",
+    "rustls",
     "cookies",
 ] }
 claims = "0.8"
