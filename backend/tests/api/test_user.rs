@@ -1,5 +1,4 @@
 use crate::helpers::TestApp;
-use argon2::password_hash::SaltString;
 use argon2::{Algorithm, Argon2, Params, PasswordHasher, Version};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -34,13 +33,12 @@ impl TestUser {
     }
 
     pub async fn store(&self, pool: &PgPool) {
-        let salt = SaltString::generate(argon2::password_hash::rand_core::OsRng);
         let password_hash = Argon2::new(
             Algorithm::Argon2id,
             Version::V0x13,
             Params::new(15000, 2, 1, None).unwrap(),
         )
-        .hash_password(self.password.as_bytes(), &salt)
+        .hash_password(self.password.as_bytes())
         .unwrap()
         .to_string();
 
