@@ -46,7 +46,8 @@ serde-aux = "4"
 serde_json = "1"
 sha2 = "0.11"
 sqlx = { version = "0.9", default-features = false, features = [
-    "runtime-tokio-rustls",
+    "runtime-tokio",
+    "tls-rustls",
     "macros",
     "postgres",
     "uuid",
