@@ -62,7 +62,7 @@ pub(super) async fn fetch_borrow_request_for_update(
         "{} WHERE requests.local_laboratory_id = $1 AND requests.borrow_request_id = $2 FOR UPDATE OF requests, asset_inventory_items",
         borrow_request_select()
     );
-    sqlx::query_as::<_, BorrowRequestRow>(&query)
+    sqlx::query_as::<_, BorrowRequestRow>(sqlx::AssertSqlSafe(query))
         .bind(local_laboratory_id)
         .bind(borrow_request_id)
         .fetch_optional(transaction.as_mut())
@@ -281,94 +281,4 @@ pub(super) async fn update_borrow_request_decision(
 
 /// Retracting a request is not a decision, so this deliberately leaves the
 /// `reviewed_by_*` columns alone rather than reusing
-/// [`update_borrow_request_decision`]: nobody reviewed a cancelled request.
-#[tracing::instrument(
-    name = "Recording borrow request cancellation in the database",
-    skip(transaction),
-    fields(borrow_request_id=%borrow_request_id)
-)]
-pub(super) async fn update_borrow_request_cancelled(
-    transaction: &mut Transaction<'_, Postgres>,
-    borrow_request_id: Uuid,
-    laboratory_id: LaboratoryId,
-) -> Result<(), anyhow::Error> {
-    sqlx::query!(
-        r#"
-        UPDATE federation_borrow_requests
-        SET status = 'cancelled',
-            updated_at = now()
-        WHERE borrow_request_id = $1
-          AND local_laboratory_id = $2
-        "#,
-        borrow_request_id,
-        *laboratory_id,
-    )
-    .execute(transaction.as_mut())
-    .await
-    .context("Failed to record the borrow request cancellation")?;
-
-    Ok(())
-}
-
-pub(super) async fn mark_inventory_item_borrowed(
-    transaction: &mut Transaction<'_, Postgres>,
-    inventory_item_id: Uuid,
-) -> Result<(), anyhow::Error> {
-    sqlx::query!(
-        r#"
-        UPDATE asset_inventory_items
-        SET status = 'borrowed',
-            updated_at = now()
-        WHERE inventory_item_id = $1
-        "#,
-        inventory_item_id,
-    )
-    .execute(transaction.as_mut())
-    .await
-    .context("Failed to mark the inventory item as borrowed")?;
-
-    Ok(())
-}
-
-// ---------------------------------------------------------------------------
-// requesters
-// ---------------------------------------------------------------------------
-
-pub(super) async fn fetch_guest_link_id(
-    transaction: &mut Transaction<'_, Postgres>,
-    user_id: UserId,
-    laboratory_id: LaboratoryId,
-) -> Result<Option<Uuid>, anyhow::Error> {
-    sqlx::query_scalar!(
-        r#"
-        SELECT link_id
-        FROM federation_guest_links
-        WHERE local_guest_user_id = $1
-          AND local_laboratory_id = $2
-        "#,
-        *user_id,
-        *laboratory_id,
-    )
-    .fetch_optional(transaction.as_mut())
-    .await
-    .context("Failed to fetch federation guest link")
-}
-
-pub(super) async fn fetch_borrow_actor(
-    transaction: &mut Transaction<'_, Postgres>,
-    user_id: UserId,
-) -> Result<Option<BorrowActorRow>, anyhow::Error> {
-    sqlx::query_as!(
-        BorrowActorRow,
-        r#"
-        SELECT users.username, user_types.name AS user_type_name
-        FROM users
-        JOIN user_types USING (user_type_id)
-        WHERE users.user_id = $1
-        "#,
-        *user_id,
-    )
-    .fetch_optional(transaction.as_mut())
-    .await
-    .context("Failed to fetch borrow request actor")
-}
+///��m�����ѕ}���ɽ�}ɕ�Օ��}����ͥ���t聹�����ɕ٥�ݕ��������������ɕ�Օ�и(�m�Ʌ�����饹���յ��Р(����������I���ɑ�������ɽ܁ɕ�Օ�Ё��������ѥ������ѡ����х��͔��(����ͭ����Ʌ�ͅ�ѥ����(���������̡���ɽ�}ɕ�Օ��}�������ɽ�}ɕ�Օ��}���(�t)�Ո�����Ȥ���幌��������ѕ}���ɽ�}ɕ�Օ��}����������(�����Ʌ�ͅ�ѥ��耙��ЁQɅ�ͅ�ѥ���|��A��ѝɕ���(�������ɽ�}ɕ�Օ��}���Uե��(��������Ʌѽ��}���1���Ʌѽ��%��(�����I��ձ�𠤰���塽����ɽ����(�����ű����Օ�䄠(��������Ȍ�(��������UAQ�����Ʌѥ��}���ɽ�}ɕ�Օ���(��������MP��х��̀􀝍����������(����������������ѕ�}�Ѐ􁹽ܠ�(��������]!I����ɽ�}ɕ�Օ��}�����(����������9������}����Ʌѽ��}�����(�����������(�����������ɽ�}ɕ�Օ��}���(�������������Ʌѽ��}���(�����(������ᕍ�є��Ʌ�ͅ�ѥ�����}��Р��(������݅��(��������ѕ�Р�������Ѽ�ɕ��ɐ�ѡ�����ɽ܁ɕ�Օ�Ё��������ѥ������((����=�����)�()�Ո�����Ȥ���幌������ɭ}��ٕ�ѽ��}�ѕ�}���ɽݕ��(�����Ʌ�ͅ�ѥ��耙��ЁQɅ�ͅ�ѥ���|��A��ѝɕ���(������ٕ�ѽ��}�ѕ�}���Uե��(�����I��ձ�𠤰���塽����ɽ����(�����ű����Օ�䄠(��������Ȍ�(��������UAQ���͕�}��ٕ�ѽ��}�ѕ��(��������MP��х��̀􀝉��ɽݕ���(����������������ѕ�}�Ѐ􁹽ܠ�(��������]!I���ٕ�ѽ��}�ѕ�}�����(�����������(����������ٕ�ѽ��}�ѕ�}���(�����(������ᕍ�є��Ʌ�ͅ�ѥ�����}��Р��(������݅��(��������ѕ�Р�������Ѽ���ɬ�ѡ����ٕ�ѽ�䁥ѕ���́���ɽݕ�����((����=�����)�((������������������������������������������������������������������������������(���ɕ�Օ�ѕ��(������������������������������������������������������������������������������()�Ո�����Ȥ���幌������э�}�Օ��}����}���(�����Ʌ�ͅ�ѥ��耙��ЁQɅ�ͅ�ѥ���|��A��ѝɕ���(�����͕�}���U͕�%��(��������Ʌѽ��}���1���Ʌѽ��%��(�����I��ձ��=�ѥ���Uե������塽����ɽ����(�����ű����Օ��}͍���Ȅ�(��������Ȍ�(��������M1P�����}��(��������I=4�����Ʌѥ��}�Օ��}�����(��������]!I������}�Օ��}�͕�}�����(����������9������}����Ʌѽ��}�����(�����������(����������͕�}���(�������������Ʌѽ��}���(�����(�������э�}��ѥ������Ʌ�ͅ�ѥ�����}��Р��(������݅��(��������ѕ�Р�������Ѽ���э������Ʌѥ����Օ�Ё������)�()�Ո�����Ȥ���幌������э�}���ɽ�}��ѽȠ(�����Ʌ�ͅ�ѥ��耙��ЁQɅ�ͅ�ѥ���|��A��ѝɕ���(�����͕�}���U͕�%��(�����I��ձ��=�ѥ���	��ɽ��ѽ�I�������塽����ɽ����(�����ű����Օ��}�̄�(��������	��ɽ��ѽ�I�ܰ(��������Ȍ�(��������M1P��͕�̹�͕ɹ������͕�}����̹�����L��͕�}����}����(��������I=4��͕��(��������)=%8��͕�}����́UM%9���͕�}����}���(��������]!I��͕�̹�͕�}�����(�����������(����������͕�}���(�����(�������э�}��ѥ������Ʌ�ͅ�ѥ�����}��Р��(������݅��(��������ѕ�Р�������Ѽ���э�����ɽ܁ɕ�Օ�Ё��ѽȈ�)�(
