@@ -162,7 +162,7 @@ async fn fetch_inventory_item_count(
 }
 
 pub(super) fn push_inventory_item_filters(
-    builder: &mut QueryBuilder<'_, Postgres>,
+    builder: &mut QueryBuilder<Postgres>,
     laboratory_id: LaboratoryId,
     query: &ListInventoryItemsQuery,
     parameter_filters: &[ParameterFilter],

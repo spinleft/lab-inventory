@@ -62,7 +62,7 @@ pub(super) async fn fetch_borrow_request_for_update(
         "{} WHERE requests.local_laboratory_id = $1 AND requests.borrow_request_id = $2 FOR UPDATE OF requests, asset_inventory_items",
         borrow_request_select()
     );
-    sqlx::query_as::<_, BorrowRequestRow>(&query)
+    sqlx::query_as::<_, BorrowRequestRow>(sqlx::AssertSqlSafe(query))
         .bind(local_laboratory_id)
         .bind(borrow_request_id)
         .fetch_optional(transaction.as_mut())
