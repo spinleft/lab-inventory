@@ -106,7 +106,7 @@ jobs:
         # 版本必须与 Cargo.toml 里的 sqlx 对得上,否则生成的缓存格式不兼容。
         uses: taiki-e/install-action@v2
         with:
-          tool: sqlx-cli@0.8.6
+          tool: sqlx-cli@0.9.1
       - name: 建库并跑迁移
         run: sqlx migrate run
       - name: 校验查询缓存
