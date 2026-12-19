@@ -62,9 +62,9 @@ impl Drop for TestApp {
             // actix worker threads that outlive the test runtime, so nothing on
             // this side can ever close it.
             let _ = connection
-                .execute(
-                    sqlx::AssertSqlSafe(format!(r#"DROP DATABASE IF EXISTS "{database_name}" WITH (FORCE);"#)),
-                )
+                .execute(sqlx::AssertSqlSafe(format!(
+                    r#"DROP DATABASE IF EXISTS "{database_name}" WITH (FORCE);"#
+                )))
                 .await;
             let _ = connection.close().await;
         });
@@ -1709,7 +1709,10 @@ async fn configure_database(config: &DatabaseSettings) {
         .await
         .expect("Failed to connect to Postgres.");
     connection
-        .execute(sqlx::AssertSqlSafe(format!(r#"CREATE DATABASE "{}";"#, config.database_name)))
+        .execute(sqlx::AssertSqlSafe(format!(
+            r#"CREATE DATABASE "{}";"#,
+            config.database_name
+        )))
         .await
         .expect("Failed to create database.");
     connection
