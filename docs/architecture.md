@@ -6,9 +6,9 @@
 
 ```
 ┌─────────────────────────────────────────────┐
-│  前端 (React 19 + TypeScript + Vite)        │
-│  浏览器 / Tauri 桌面端 / Tauri 安卓端        │
-│  同一套代码,只有外壳不同                    │
+│  前端 (Longbridge Native Shell + TSX)       │
+│  浏览器 / 桌面端 / 移动端                   │
+│  共享视图、状态、路由和接口调用             │
 └──────────────────┬──────────────────────────┘
                    │ REST + 会话 Cookie
 ┌──────────────────▼──────────────────────────┐
@@ -75,7 +75,7 @@ SELECT * FROM locations WHERE path <@ 'building4.room113';
 
 ```
 AssetParameterType(参数定义)      焦距、波长、量程……
-  ├─ data_type: number | text | enum | range
+  ├─ data_type: number | text | enum | range | boolean | date
   ├─ unit(数值型)
   └─ options(枚举型)
         │
@@ -140,7 +140,7 @@ if !actor.can_write_laboratory_resource(laboratory_id) {
 }
 ```
 
-前端有一份对应的 `frontend/src/modules/auth/permissions.ts`,用来决定按钮显不显示。**前端那份只影响界面,不是安全边界**——所有判断在后端都会重做一遍。
+前端的 `frontend/native/permissions.ts` 决定用户能看到哪些入口和操作。服务端会独立校验每次请求的权限。
 
 ### 看不见的东西返回 404
 
@@ -215,41 +215,45 @@ impl ResponseError for CreateAssetError {
 ## 前端代码组织
 
 ```
-frontend/src/
-  app/
-    modules.tsx      模块注册表 —— 路由、导航、命令面板都从这里生成
-    AppShell.tsx     整体布局
-    AuthGate.tsx     登录态门禁
-    providers.tsx    全局 Provider
-  modules/<名字>/
-    XxxPage.tsx      页面
-    api.ts           这个模块的接口调用 + zod schema
-  shared/
-    api/             HTTP 客户端、后端地址配置
-    components/      跨模块组件
-    lib/             工具函数
-    test/            测试基建(MSW handlers、render 包装)
+frontend/native/
+  nsh.json           应用标识、窗口、权限与平台配置
+  App.tsx            启动、认证、导航、实验室选择及页面生命周期
+  routes.ts          路由、可见性、导航分组和搜索关键词
+  shell.tsx          桌面侧栏、移动端底栏、命令面板与账号菜单
+  types.ts           页面接口 Page 与上下文 Context
+  ui.tsx             共享按钮、表单、徽标和布局组件
+  theme.json         明暗主题
+  api.ts             HTTP 客户端、会话处理和错误映射
+  scope.ts           本地与联邦实验室的资源路径
+  browser.js         Web 宿主桥接运行时配置与旧版偏好
+  entry.tsx          登录、访客注册、服务端设置
+  account.tsx        账号、密码、偏好和访客邀请
+  dashboard.tsx      库存概览与常用入口
+  stock/             资产与库存列表、详情、筛选和编辑
+  management/        实验室、用户、分类、位置、单位、参数、联邦与审计
+  workflows/         借用、附件、标签打印及扫码
 ```
 
 ### 模块注册
 
-`modules.tsx` 是唯一的注册点。加一个功能模块 = 写页面 + 在这里登记一条。导航栏、路由表、命令面板(Ctrl+K)都从这张表生成,不会出现"路由加了但导航里没有"的情况。
+`routes.ts` 为路由、侧边栏、移动端入口和命令面板提供统一的页面元数据。每条路由的 `allow` 判定决定当前账号能否访问。桌面端可按 Ctrl+K 或 ⌘K 搜索。
 
-每条登记项可以带 `canAccess`,决定当前用户看不看得到。
+`App.tsx` 的 `modulePage` 在权限检查后选择页面。页面通过 `Context` 获取用户和实验室范围，调用 `ctx.collection()` 构造实验室资源路径。系统管理员访问所选实验室时走 `/admin/laboratories/{id}/…`，实验室成员访问本地资源走 `/local/…`，跨实例查询走 `/federation/nodes/…`。进入管理页时切回本地实验室。
 
 ### 后端地址
 
-前端不假设后端在哪里。地址按优先级取:用户在界面里设的 → `config.js` 运行时注入的 → 构建时烘进去的 → 本地开发默认值。这样同一份构建产物既能做成 Docker 镜像同源部署,也能打包成桌面端连任意服务器。
+服务端设置保存在 NSH 的 `Storage` 中。Web 端由 `browser.js` 读取 `config.js` 注入的 `window.__LAB_INVENTORY_CONFIG__.apiBaseUrl`，并在首次升级时迁移原浏览器中的地址、实验室选择和主题。用户保存的地址优先，其次是 Web 运行时配置和打包时的 `VITE_DEFAULT_API_BASE_URL`。均未设置时，连接页面提供默认值 `http://127.0.0.1:8000/api/v1`。
 
 ## 状态与会话
 
 - 会话存在 Redis,Cookie 是 HttpOnly + SameSite=Lax,24 小时有效
 - 密码用 Argon2id(m=15000, t=2, p=1)
-- 前端用 TanStack Query 管服务端状态,不自己维护缓存
+- 前端用 NSH 信号更新页面和弹窗。页面在 `load()` 中获取数据，在 `render()` 中显示结果，写入后通过 `ctx.refresh()` 重新读取。页面离开时可通过 `dispose()` 释放资源。
+- HTTP 客户端使用凭据模式发送请求。Android、Linux 和 Windows 在当前客户端内维护会话 Cookie。切换服务器会重新创建客户端，受保护接口返回 401 时引导重新登录。
 
 ## 测试
 
 - **后端集成测试**(`backend/tests/api/`)是主力。每个用例起一个真实的 app 实例、建一个独立的数据库,跑完删掉。覆盖正常路径、权限被拒、跨实验室隔离
 - **后端单元测试**跟在被测模块里,覆盖领域类型的校验和协议编码这类纯逻辑
-- **前端组件测试**(Vitest + Testing Library + MSW)
-- **端到端测试**(Playwright)覆盖桌面、平板、手机三种视口,自己拦截 API 请求,不依赖后端
+- **前端逻辑与界面测试**使用 `nsh/test`，与模块放在同一目录。测试可指定设备、视口、主题、初始存储和接口响应，并检查实际发出的请求。
+- **Web 端到端测试**通过 NSH 的 Web 目标在真实浏览器中运行。具体命令见[开发文档](development.md#测试)。

@@ -6,8 +6,9 @@
 
 | 工具 | 版本 | 用途 |
 | --- | --- | --- |
-| Rust | 1.85+(edition 2024) | 后端 |
-| Node.js | 22+ | 前端 |
+| Rust | 后端需要 1.85+（edition 2024），前端建议使用稳定版 | 后端及 NSH 原生扩展构建 |
+| Node.js | 22+ | 前端依赖与 npm 脚本 |
+| Longbridge Native Shell CLI | 0.12.0 | 运行、检查、测试与打包前端 |
 | Docker | 任意近期版本 | 跑 Postgres 和 Redis |
 | sqlx-cli | 0.8.x | 数据库迁移、查询缓存 |
 
@@ -16,6 +17,8 @@ cargo install sqlx-cli --version 0.8.6 --no-default-features --features rustls,p
 ```
 
 版本要跟 `backend/Cargo.toml` 里的 sqlx 大版本对上,否则生成的 `.sqlx` 缓存格式不兼容。
+
+按 [Native Shell 安装说明](https://nsh.dev/docs/installation) 安装 [v0.12.0](https://github.com/longbridge/nsh/releases/tag/v0.12.0)，确认 `nsh --version` 输出对应版本。首次执行时 CLI 会按需下载平台运行时和类型检查工具。移动端的文件分享用到 `nsh-extra` 扩展，原生构建和扩展类型生成需要 Rust 工具链。各平台的构建环境见[客户端文档](clients.md)。
 
 ## 起依赖
 
@@ -39,17 +42,20 @@ SKIP_DOCKER=true ./scripts/init_db.sh
 ## 跑起来
 
 ```bash
-# 后端,监听 127.0.0.1:8000
+# 从项目根目录启动后端，监听 127.0.0.1:8000
 cd backend
 cargo run
+```
 
-# 前端,监听 127.0.0.1:5173
+另开一个终端，从项目根目录启动前端。
+
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-浏览器打开 <http://127.0.0.1:5173>。开发环境默认后端地址是 `http://127.0.0.1:8000/api/v1`,前端会自动带上。
+浏览器打开 <http://127.0.0.1:5173>。首次使用时，在连接页面检查后端地址 `http://127.0.0.1:8000/api/v1`，点击“保存并继续”。如需调试原生桌面界面，在 `frontend/` 下运行 `npm run dev:desktop`。
 
 默认账号是 `root`,密码是迁移脚本里种的那个(公开在源码里,见 `backend/migrations/20260430000000_initial_schema.sql`)。本地环境不强制改;生产配置会拒绝用出厂密码启动。
 
@@ -60,15 +66,27 @@ npm run dev
 cd backend
 cargo test
 
-# 前端单元/组件测试
-cd frontend
-npm run test
+# 前端业务逻辑与界面测试
+cd ../frontend
+npm test
 
-# 端到端测试(Playwright)。用例自己拦截 API 请求,不需要后端
+# Playwright 和 NSH 的真实浏览器测试
+npx playwright install chromium
 npm run test:e2e
 ```
 
-后端单个用例:
+端到端测试先生成 Web 包，在桌面、平板和手机视口中检查部署配置、登录、导航与扫码，再运行 NSH Web 界面测试。已安装 Chrome 时也可设置 `PLAYWRIGHT_CHANNEL=chrome`。NSH 的浏览器测试需要可用的本机 Chrome 或 Chromium。
+
+前端业务和界面测试使用 `nsh/test`。在 `frontend/` 下可按文件或用例名称运行测试。
+
+```bash
+nsh test native/management/model.test.ts
+nsh test native/management/pages.test.ts --filter 参数类型
+```
+
+业务逻辑测试直接校验输入与请求结构。界面测试用 `open()` 设置视口、存储和模拟 API，通过 `app.press()`、`app.type()` 执行操作，用 `app.requests()` 核对路径与请求体。模拟请求无需启动后端。
+
+在 `backend/` 下可单独运行后端用例。
 
 ```bash
 cargo test --test api bootstrap                 # 一个文件
@@ -88,7 +106,8 @@ cargo test
 
 cd ../frontend
 npm run typecheck
-npm run test
+npm test
+npm run test:e2e
 npm run build
 ```
 
@@ -127,28 +146,11 @@ git add .sqlx
 
 代码里同时用了 `sqlx::query!`(编译期校验)和 `sqlx::query`(运行时)。动态拼条件的地方用后者,其余优先用前者。
 
-## 前端依赖锁文件
+## 前端依赖与生成文件
 
-`frontend/package-lock.json` 里必须包含**所有平台**的原生二进制条目(rollup、esbuild、Tauri CLI 各自的平台包)。CI 在 Linux 和 macOS 上跑 `npm ci`,而 `npm ci` 只装锁文件里写着的东西——少了对应平台的条目就会报 `Cannot find module @rollup/rollup-linux-x64-gnu`([npm/cli#4828](https://github.com/npm/cli/issues/4828))。
+在 `frontend/` 下使用 `npm ci` 安装锁定的 JavaScript 依赖。修改依赖时一起提交 `package.json` 和 `package-lock.json`。扩展由 `native/nsh.json` 声明，实际版本记录在 `native/nsh.lock`。应用运行所需的权限也由 `nsh.json` 声明。
 
-麻烦之处在于:**在 Windows 上删掉锁文件重新 `npm install`,生成的锁文件只会包含 Windows 的条目**。所以要重新生成锁文件时,在 Linux 容器里做:
-
-```bash
-cd frontend
-rm package-lock.json
-# 用一个匿名卷把宿主机的 node_modules 挡住,否则 npm 会照着已装的
-# (Windows 的)依赖树反推,又只写回 Windows 的条目
-docker run --rm -v "$(pwd)":/w -v /w/node_modules -w /w node:22-bookworm-slim \
-  npm install --package-lock-only
-```
-
-生成后确认一下:
-
-```bash
-node -e "const d=require('./package-lock.json');console.log(!!d.packages['node_modules/@rollup/rollup-linux-x64-gnu'])"
-```
-
-平常加删依赖走正常的 `npm install <包名>` 就行,它只会往锁文件里增删对应条目,不会把别的平台的条目清掉。
+`native/tsconfig.json` 继承 NSH 生成的类型配置。新检出仓库后如果编辑器找不到 `nsh` 模块，先运行 `npm run typecheck` 生成 `native/.nsh/` 下的声明，生成物无需提交。
 
 ## 代码结构
 
@@ -172,21 +174,24 @@ backend/
   tests/api/         集成测试,按资源分文件
 
 frontend/
-  src/
-    app/             路由、模块注册、AppShell、鉴权
-    modules/<名字>/  一个功能模块:页面 + api.ts
-    shared/          跨模块的组件、hooks、工具、测试基建
-  tests/e2e/         Playwright 用例
-  src-tauri/         桌面端和安卓端的壳
+  native/
+    App.tsx          挂载应用、登录状态、页面分发和数据刷新
+    routes.ts        路由、权限和导航元数据
+    shell.tsx        桌面与移动端布局
+    ui.tsx           公共组件
+    api.ts           请求客户端
+    stock/           资产与库存
+    management/      管理和审计
+    workflows/       借用、扫码、附件与打印
+    *.test.ts(x)     与模块同目录的测试
 ```
 
 ### 加一个前端模块
 
-1. 在 `src/modules/<名字>/` 下写页面和 `api.ts`
-2. 在 `src/app/modules.tsx` 里注册路由、导航项、命令面板条目
-3. 权限判断写在 `src/modules/auth/permissions.ts` 里,不要散在各个页面
-
-`modules.tsx` 是唯一的注册点——导航栏、路由表、命令面板都从它生成。
+1. 在 `frontend/native/` 的对应模块中先写失败测试，覆盖用户操作、权限和请求路径。
+2. 在 `permissions.ts` 定义权限函数，在 `routes.ts` 登记路径、名称、图标、分组、权限与搜索关键词。
+3. 实现 `types.ts` 中的 `Page` 接口。用 `ctx.api` 请求数据，实验室资源通过 `ctx.collection()` 拼接路径。使用 `ui.tsx` 的共享组件并检查明暗主题和窄屏布局。
+4. 在 `App.tsx` 的 `modulePage` 或所属模块的 `index.ts` 接入页面。确认测试通过后再整理代码，运行类型检查与构建。
 
 ## 约定
 

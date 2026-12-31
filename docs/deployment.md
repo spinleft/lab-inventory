@@ -107,11 +107,11 @@ The seeded root password was replaced with the configured initial password.
 
 ### 4. 首次登录
 
-打开 `PUBLIC_URL`,用 `root` + `INITIAL_ROOT_PASSWORD` 登录,然后:
+打开 `PUBLIC_URL`，确认服务端地址后点击“保存并继续”。用 `root` 和 `INITIAL_ROOT_PASSWORD` 登录。
 
-1. **改掉 root 密码**(右上角 → 个人设置 → 修改密码)。改完后 `.env` 里的 `INITIAL_ROOT_PASSWORD` 就不再起作用了,它只对"还是出厂密码"的账号生效。
-2. **建实验室**:管理 → 实验室。系统自带一个叫"默认实验室"的空实验室,可以改名直接用,也可以新建。
-3. **建管理员**:管理 → 用户,给实验室建一个 `lab_admin`,之后的日常维护用它,别拿 root 当日常账号。
+1. **修改 root 密码**。在侧栏底部的账号菜单或手机的“更多”页选择“修改密码”。改完后 `.env` 里的 `INITIAL_ROOT_PASSWORD` 就不再起作用了,它只对"还是出厂密码"的账号生效。
+2. **建立实验室**。打开“实验室管理 → 实验室”。系统自带一个叫"默认实验室"的空实验室,可以改名直接用,也可以新建。
+3. **创建管理员**。在“实验室管理 → 用户”中给实验室建一个 `lab_admin`,之后的日常维护用它,别拿 root 当日常账号。
 4. 按需建位置树、计量单位、资产分类。
 
 ### 关于 root 出厂密码的保护
@@ -270,7 +270,9 @@ export APP_APPLICATION__INITIAL_ROOT_PASSWORD=...
 window.__LAB_INVENTORY_CONFIG__ = { apiBaseUrl: "/api/v1" };
 ```
 
-填相对路径 `/api/v1` 表示"跟页面同源",由 nginx 转发;后端在另一个域名时填完整 URL,同时要把那个域名加进后端的 `cors_allowed_origins`。
+使用相对路径 `/api/v1` 时，由 nginx 同源转发。后端在另一个域名时填完整 URL，同时把前端来源加进后端的 `cors_allowed_origins`。
+
+静态包部署在站点根目录。确保服务器用 `application/wasm` 返回 `.wasm` 文件，并让 `/assets/<id>`、`/inventory/<id>`、`/scan` 等页面地址回退到 `/index.html`。可参考[镜像的 nginx 配置](../frontend/nginx.conf)。使用内容安全策略时，脚本策略需允许同源脚本和 `'wasm-unsafe-eval'`，图片策略需允许同源、`blob:` 和 `data:`。
 
 systemd 单元文件的例子见 [运维文档](operations.md#用-systemd-托管)。
 

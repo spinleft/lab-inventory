@@ -39,11 +39,11 @@ jobs:
           VERSION="${{ steps.resolve.outputs.version }}"
           BACKEND=$(grep -m1 '^version' backend/Cargo.toml | cut -d'"' -f2)
           FRONTEND=$(node -p "require('./frontend/package.json').version")
-          TAURI=$(node -p "require('./frontend/src-tauri/tauri.conf.json').version")
+          NATIVE=$(node -p "require('./frontend/native/nsh.json').version")
           FAILED=0
           for pair in "backend/Cargo.toml:${BACKEND}" \
                       "frontend/package.json:${FRONTEND}" \
-                      "frontend/src-tauri/tauri.conf.json:${TAURI}"; do
+                      "frontend/native/nsh.json:${NATIVE}"; do
             FILE="${pair%%:*}"
             FOUND="${pair##*:}"
             if [ "${FOUND}" != "${VERSION}" ]; then
@@ -161,6 +161,9 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.12.0
       - run: npm ci
       - name: 构建
         # 不写死后端地址:部署时由 dist/config.js 提供,见 docs/deployment.md。
@@ -186,83 +189,83 @@ jobs:
         include:
           - os: windows-latest
             label: windows-x86_64
-            target: x86_64-pc-windows-msvc
+            target: windows
           - os: macos-latest
             label: macos-aarch64
-            target: aarch64-apple-darwin
+            target: macos
           - os: macos-15-intel
             label: macos-x86_64
-            target: x86_64-apple-darwin
-          - os: ubuntu-22.04
+            target: macos
+          - os: ubuntu-24.04
             label: linux-x86_64
-            target: x86_64-unknown-linux-gnu
+            target: linux
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: native-shell/setup-nsh@v1
         with:
-          target: ${{ matrix.target }}
-          cache-workspaces: frontend/src-tauri
-      - name: 安装 Linux 依赖
-        if: matrix.os == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            libxdo-dev \
-            build-essential \
-            file
+          version: v0.12.0
       - run: npm ci
-        working-directory: frontend
-      - name: 构建桌面端
-        working-directory: frontend
-        run: npx tauri build --target ${{ matrix.target }}
-      - name: 收集安装包
-        shell: bash
+      - name: 构建并收集桌面客户端
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          LABEL: ${{ matrix.label }}
         run: |
-          VERSION="${{ needs.prepare.outputs.version }}"
-          LABEL="${{ matrix.label }}"
-          BUNDLE="frontend/src-tauri/target/${{ matrix.target }}/release/bundle"
           mkdir -p dist-desktop
-          # 每个平台的包格式不同,按扩展名捞一遍即可。文件名统一成
-          # lab-inventory-<版本>-<平台>.<扩展名>,和 docs/clients.md 里写的一致。
-          found=0
-          while IFS= read -r -d '' file; do
-            cp "$file" "dist-desktop/lab-inventory-${VERSION}-${LABEL}.${file##*.}"
-            found=$((found + 1))
-          done < <(find "$BUNDLE" -type f \
-            \( -name "*.msi" -o -name "*.exe" -o -name "*.dmg" \
-               -o -name "*.deb" -o -name "*.AppImage" -o -name "*.rpm" \) -print0)
-          if [ "$found" -eq 0 ]; then
-            echo "::error::$BUNDLE 下没有找到任何安装包"
-            exit 1
-          fi
-          ls -la dist-desktop
+          out=".nsh/$TARGET"
+          name="dist-desktop/lab-inventory-$VERSION-$LABEL"
+          case "$TARGET" in
+            macos)
+              npm run build:desktop -- --sign -
+              hdiutil create -volname "Lab Inventory" -srcfolder "$out/Lab Inventory.app" -format UDZO "$name.dmg"
+              ;;
+            linux)
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends libgtk-4-1 libvulkan1 libgraphene-1.0-0 libwebkitgtk-6.0-4
+              export NSH_APPIMAGETOOL="$RUNNER_TEMP/appimagetool" APPIMAGE_EXTRACT_AND_RUN=1
+              curl -fsSL --retry 3 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$NSH_APPIMAGETOOL"
+              echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $NSH_APPIMAGETOOL" | sha256sum -c -
+              chmod +x "$NSH_APPIMAGETOOL"
+              npm run build:desktop -- --format deb
+              cp "$out"/*.deb "$name.deb"
+              npm run build:desktop -- --format appimage
+              cp "$out"/*.AppImage "$name.AppImage"
+              ;;
+            windows)
+              npm run build:desktop
+              cp "$out/Lab Inventory.zip" "$name.zip"
+              if [[ -f "$out/Lab Inventory-setup.exe" ]]; then
+                cp "$out/Lab Inventory-setup.exe" "$name-setup.exe"
+              fi
+              ;;
+          esac
       - name: 上传
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "${{ needs.prepare.outputs.tag }}" \
-            dist-desktop/* --clobber
+        run: gh release upload "${{ needs.prepare.outputs.tag }}" dist-desktop/* --clobber
 
   android:
     name: 安卓 APK
     needs: prepare
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-java@v4
@@ -271,120 +274,60 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v3
         with:
-          # build-tools 里带 zipalign 和 apksigner,签名那一步要用。
-          packages: >-
-            platform-tools
-            platforms;android-34
-            build-tools;34.0.0
-      - name: 安装 NDK
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+      - uses: nttld/setup-ndk@v1
         id: ndk
-        uses: nttld/setup-ndk@v1
         with:
           ndk-version: r27c
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
-          target: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-          cache-workspaces: frontend/src-tauri
+          target: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: v0.12.0
       - run: npm ci
-        working-directory: frontend
-      - name: 初始化安卓工程
-        # gen/ 不进版本库,每次构建现生成。
-        working-directory: frontend
-        run: npx tauri android init
+      - name: 构建与签名
         env:
-          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-      - name: 补齐清单权限
-        # init 重新生成 AndroidManifest.xml,摄像头权限要在这之后补回去,
-        # 否则扫码在真机上直接被系统判拒。见 frontend/scripts/android-permissions.mjs。
-        working-directory: frontend
-        run: node scripts/android-permissions.mjs
-      - name: 构建 APK
-        working-directory: frontend
-        # 跑两趟:先按 ABI 拆包,再打一个 universal。
-        #
-        # APK 体积几乎全是 Rust 库编译出的 .so,一个 ABI 一份;universal 包把四份
-        # 全塞进去,而任何一台设备只用得到其中一份。拆包后单架构包只有 universal
-        # 的四分之一左右,知道自己机型的人下那个就行。universal 仍然保留,给不确定
-        # 机型的人兜底 —— 装上一定能跑,只是大。
-        #
-        # 两趟的产物落在 outputs/apk/ 下不同的 flavor 目录里,互不覆盖。第二趟依赖
-        # 有缓存,但 beforeBuildCommand 会重新构建前端,顶层 crate 的指纹跟着变,
-        # 于是四个目标各自重做一次 LTO 链接 —— 这一趟不便宜,几分钟。
-        #
-        # universal 放在后面跑:它要把四个 ABI 的 .so 都打进去,得等第一趟把四个
-        # 目标都编出来。
-        run: |
-          npx tauri android build --apk --split-per-abi
-          npx tauri android build --apk
-        env:
-          NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
-      - name: 签名 APK
-        # Gradle 那边不配签名,构建出来的一定是 -unsigned,这里再用 apksigner
-        # 签一遍。这么做是因为 `tauri android init` 生成的 build.gradle.kts
-        # 本身没有 signingConfigs,而 gen/ 每次构建都重新生成 —— 往里塞
-        # keystore.properties 或者改 Gradle 都留不住。
-        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+          VERSION: ${{ needs.prepare.outputs.version }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "${KEYSTORE_BASE64}" ]; then
-            echo "::warning::未配置 ANDROID_KEYSTORE_BASE64,产出的是未签名 APK,装不上。配置方法见 docs/releasing.md。"
-            exit 0
-          fi
-
-          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
-          echo "使用 build-tools: $BUILD_TOOLS"
-
-          KEYSTORE="$RUNNER_TEMP/release.jks"
-          echo "${KEYSTORE_BASE64}" | base64 -d > "$KEYSTORE"
-
-          OUT="frontend/src-tauri/gen/android/app/build/outputs/apk"
-          while IFS= read -r -d '' unsigned; do
-            aligned="${unsigned%.apk}-aligned.apk"
-            signed="${unsigned%-unsigned.apk}.apk"
-            # 先对齐再签名:apksigner 会保留对齐,反过来则会破坏签名。
-            "${BUILD_TOOLS}zipalign" -p -f 4 "$unsigned" "$aligned"
-            "${BUILD_TOOLS}apksigner" sign \
-              --ks "$KEYSTORE" \
-              --ks-pass "env:KEYSTORE_PASSWORD" \
-              --ks-key-alias "$KEY_ALIAS" \
-              --key-pass "env:KEY_PASSWORD" \
-              --out "$signed" \
-              "$aligned"
-            "${BUILD_TOOLS}apksigner" verify --print-certs "$signed"
-            rm -f "$aligned" "$unsigned"
-          done < <(find "$OUT" -name "*-unsigned.apk" -print0)
-
-          rm -f "$KEYSTORE"
-      - name: 收集 APK
-        run: |
-          VERSION="${{ needs.prepare.outputs.version }}"
-          OUT="frontend/src-tauri/gen/android/app/build/outputs/apk"
           mkdir -p dist-android
-          # 构建产物叫 app-universal-release.apk 之类,去掉 app- 和 -release
-          # 之后剩下的就是要放进文件名的那部分。没签名时 Gradle 自己会在名字里
-          # 留下 -unsigned,正好保留着 —— 免得有人拿去装却装不上。
-          found=0
-          while IFS= read -r -d '' file; do
-            variant=$(basename "$file" .apk | sed 's/^app-//; s/-release//')
-            name="lab-inventory-${VERSION}-android"
-            [ -n "$variant" ] && name="${name}-${variant}"
-            cp "$file" "dist-android/${name}.apk"
-            found=$((found + 1))
-          done < <(find "$OUT" -name "*.apk" -print0)
-          if [ "$found" -eq 0 ]; then
-            echo "::error::$OUT 下没有找到 APK"
-            exit 1
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          keystore="$RUNNER_TEMP/release.jks"
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+            trap 'rm -f "$keystore"' EXIT
+          else
+            echo "::warning::未配置发布签名，APK 将保留 NSH 调试签名并标注 debug。"
           fi
-          ls -la dist-android
+          for variant in arm64 arm x86_64 universal; do
+            case "$variant" in
+              arm64) abi=arm64-v8a ;;
+              arm) abi=armeabi-v7a ;;
+              x86_64) abi=x86_64 ;;
+              universal) abi=arm64-v8a,armeabi-v7a,x86_64 ;;
+            esac
+            dir="$RUNNER_TEMP/android-$variant"
+            npm run build:android -- --abi "$abi" --out "$dir"
+            apk=$(find "$dir" -maxdepth 1 -name '*.apk' -print -quit)
+            name="dist-android/lab-inventory-$VERSION-android-$variant"
+            if [[ -n "$KEYSTORE_BASE64" ]]; then
+              "$tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD \
+                --ks-key-alias "$KEY_ALIAS" --key-pass env:KEY_PASSWORD --out "$name.apk" "$apk"
+            else
+              name="$name-debug"
+              cp "$apk" "$name.apk"
+            fi
+            "$tools/apksigner" verify --print-certs "$name.apk"
+          done
       - name: 上传
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "${{ needs.prepare.outputs.tag }}" \
-            dist-android/* --clobber
+        run: gh release upload "${{ needs.prepare.outputs.tag }}" dist-android/*.apk --clobber
 
   publish:
     name: 发布 Release

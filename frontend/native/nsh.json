@@ -1,0 +1,71 @@
+{
+  "name": "Lab Inventory",
+  "id": "com.labinventory.client",
+  "version": "0.1.3",
+  "build": 1004,
+  "theme": "theme.json",
+  "icon": "icon.svg",
+  "window": {
+    "title": "Lab Inventory",
+    "defaultSize": {
+      "width": 1240,
+      "height": 824
+    }
+  },
+  "android": {
+    "usesCleartextTraffic": true,
+    "allowBackup": false,
+    "features": [
+      { "name": "android.hardware.camera", "required": false },
+      { "name": "android.hardware.camera.autofocus", "required": false }
+    ],
+    "permissions": [
+      "android.permission.CAMERA"
+    ]
+  },
+  "web": {
+    "base": "/",
+    "host": "browser.js"
+  },
+  "capabilities": {
+    "network": {
+      "hosts": [
+        "*"
+      ]
+    },
+    "webview": {
+      "hosts": [
+        "scanner.invalid"
+      ],
+      "media": [
+        "camera"
+      ]
+    },
+    "host": [
+      "inventory.config"
+    ],
+    "clipboard": true,
+    "picker": true,
+    "share": true,
+    "fs": {
+      "read": [
+        "${dataDir}/exports"
+      ],
+      "write": [
+        "${dataDir}/exports"
+      ]
+    }
+  },
+  "dependencies": {
+    "nsh-extra": {
+      "version": "^0.12",
+      "features": [
+        "share"
+      ],
+      "targets": [
+        "android",
+        "ios"
+      ]
+    }
+  }
+}

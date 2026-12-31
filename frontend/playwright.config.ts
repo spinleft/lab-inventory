@@ -1,28 +1,16 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
-  projects: [
-    {
-      name: "desktop-chromium",
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "tablet-chromium",
-      use: { ...devices["iPad Mini"], browserName: "chromium" },
-    },
-    {
-      name: "mobile-chromium",
-      use: { ...devices["Pixel 5"], browserName: "chromium" },
-    },
-  ],
   testDir: "./tests/e2e",
+  expect: { timeout: 15000 },
   use: {
-    baseURL: "http://127.0.0.1:5173",
-    trace: "on-first-retry",
+    baseURL: "https://inventory.test",
+    channel: process.env.PLAYWRIGHT_CHANNEL,
+    trace: "retain-on-failure",
   },
-  webServer: {
-    command: "npm run dev",
-    reuseExistingServer: !process.env.CI,
-    url: "http://127.0.0.1:5173",
-  },
+  projects: [
+    { name: "desktop", use: { viewport: { width: 1320, height: 900 } } },
+    { name: "tablet", use: { viewport: { width: 820, height: 1080 }, hasTouch: true } },
+    { name: "phone", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
+  ],
 });

@@ -22,18 +22,22 @@
 
 ## 开发环境
 
-见 [开发文档](docs/development.md)。简要来说:
+后端和前端各用一个终端，从项目根目录启动。前端需要 Node.js 22+、Longbridge Native Shell CLI 0.12.0 和 Rust。安装步骤见[开发文档](docs/development.md)。
 
 ```bash
 cd backend
 ./scripts/init_db.sh
 ./scripts/init_redis.sh
 cargo run
+```
 
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
+
+Web 开发地址是 <http://127.0.0.1:5173>。在 `frontend/` 下运行 `npm run dev:desktop` 可以打开原生桌面端。
 
 ## 提 PR
 
@@ -49,7 +53,8 @@ cargo test
 
 cd ../frontend
 npm run typecheck
-npm run test
+npm test
+npm run test:e2e
 npm run build
 ```
 
@@ -74,6 +79,7 @@ git add .sqlx
 - **新的字段优先在 `backend/src/domain/` 里建一个带 `parse` 的类型**,而不是到处传裸 `String`
 - **权限判断写在 `backend/src/access_control.rs` 里**,不要散在 handler
 - **加接口就加测试**,包括权限被拒的情况
+- **前端先写测试**，在 `frontend/native/` 对应模块中用 `nsh/test` 复现问题或描述新行为，再实现功能。界面改动请检查宽屏、窄屏与明暗主题。
 - 后端注释和文档字符串用英文,面向用户的文案(界面、错误提示、`docs/` 下的文档)用中文
 - 提交信息用中文或英文都行,写清楚做了什么
 
@@ -92,7 +98,7 @@ sqlx migrate add <描述性名字>
 
 ```
 backend/     Rust + actix-web,REST API
-frontend/    React + TypeScript,浏览器 / 桌面端 / 安卓端共用
+frontend/    Longbridge Native Shell + TSX，Web、桌面端与移动端共用
 docs/        文档
 .github/     CI/CD
 ```

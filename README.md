@@ -36,7 +36,7 @@
 ## 技术构成
 
 - **后端**:Rust + actix-web + sqlx,PostgreSQL 存数据,Redis 存会话。
-- **前端**:React 19 + TypeScript + Vite,同一套代码同时用于浏览器、Tauri 桌面端和安卓端。
+- **前端**使用 [Longbridge Native Shell](https://github.com/longbridge/nsh) 0.12 和 TypeScript，浏览器、桌面端和安卓端共用一套 [TSX 界面](frontend/README.md)。
 - **部署**:Docker 镜像 + Docker Compose;也提供独立二进制和静态包。
 
 ## 快速开始

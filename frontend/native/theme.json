@@ -1,0 +1,25 @@
+{
+  "cssVars": {
+    "theme": { "radius": "5px" },
+    "light": {
+      "background": "#eee8d8", "foreground": "#303b32", "card": "#fff9e8", "card-foreground": "#303b32",
+      "primary": "#a04727", "primary-foreground": "#fffaf0", "muted": "#f2ead5", "muted-foreground": "#655f50",
+      "border": "#d4c7a9", "input": "#afa184", "accent": "#e3ecdc", "accent-foreground": "#235f49",
+      "writing": "#fffefa", "field-edge": "#c4cbc3", "focus-ink": "#116650", "focus-halo": "#11846324",
+      "key": "#fcfcf8", "selected": "#dcefe6", "inactive": "#e3e6df",
+      "action": "#116c56", "action-hover": "#0e5c49", "action-pressed": "#094737", "action-foreground": "#ffffff",
+      "ring": "#a04727", "destructive": "#a42c31", "info": "#415e72", "paper-edge": "#dfd3b7",
+      "copper": "#a04727", "bookcloth": "#25473c", "foil": "#e9c687", "ivory": "#fff5d9"
+    },
+    "dark": {
+      "background": "#222820", "foreground": "#f2e8d5", "card": "#31342c", "card-foreground": "#f2e8d5",
+      "primary": "#ffb587", "primary-foreground": "#3f2216", "muted": "#414438", "muted-foreground": "#c9c0aa",
+      "border": "#615f4f", "input": "#958c74", "accent": "#254b3f", "accent-foreground": "#93dcc0",
+      "writing": "#272e2b", "field-edge": "#616e64", "focus-ink": "#88dfc2", "focus-halo": "#79d9ba2b",
+      "key": "#39413c", "selected": "#244b40", "inactive": "#434940",
+      "action": "#79d9ba", "action-hover": "#90e7cb", "action-pressed": "#58c5a3", "action-foreground": "#0d342a",
+      "ring": "#ffb587", "destructive": "#ff9f93", "info": "#afcddd", "paper-edge": "#504f41",
+      "copper": "#a04727", "bookcloth": "#1a392f", "foil": "#e9c687", "ivory": "#fff5d9"
+    }
+  }
+}

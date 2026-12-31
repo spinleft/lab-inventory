@@ -155,9 +155,9 @@ APP_LABEL_PRINTING__ALLOW_LOOPBACK=false
 
 前端的唯一配置项是后端 API 地址,按优先级从高到低:
 
-1. **用户在界面里设置的**——"服务器设置"页面,存在浏览器 localStorage 里,只影响这一台设备的这个浏览器
-2. **`config.js` 里的运行时配置**——Docker 镜像在启动时按 `API_BASE_URL` 环境变量生成
-3. **构建时烘进去的 `VITE_DEFAULT_API_BASE_URL`**——桌面端和安卓端用这个
+1. **本机保存的地址**。在“服务端设置”中保存，使用 NSH Storage。Web 首次升级会读取同源旧版保存在 localStorage 中的配置。
+2. **Web 运行时配置**。Docker 镜像启动时用 `API_BASE_URL` 生成 `config.js`。
+3. **打包时的默认值**。各平台的构建命令均支持原有变量 `VITE_DEFAULT_API_BASE_URL`。原生客户端需使用完整 URL。
 4. 都没有时回落到 `http://127.0.0.1:8000/api/v1`
 
 `config.js` 的内容:

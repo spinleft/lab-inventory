@@ -6,17 +6,16 @@
 
 遵循 [语义化版本](https://semver.org/lang/zh-CN/)。0.x 阶段次版本号可以带不兼容变更,主版本号保持 0。
 
-版本号出现在这几个地方,**必须一致**,否则发布流程的第一步就会失败:
+发布流程会核对下表中的版本号，三份清单均需与 tag 一致。
 
-| 文件                                   | 字段          |
-| -------------------------------------- | ------------- |
-| `backend/Cargo.toml`                 | `version`   |
-| `frontend/package.json`              | `version`   |
-| `frontend/src-tauri/tauri.conf.json` | `version`   |
-| `frontend/src-tauri/Cargo.toml`      | `version`   |
-| git tag                                | `v<版本号>` |
+| 文件 | 字段 |
+| --- | --- |
+| `backend/Cargo.toml` | `version` |
+| `frontend/package.json` | `version` |
+| `frontend/native/nsh.json` | 顶层 `version` |
+| git tag | `v<版本号>` |
 
-发布流程只核对前三处和 tag —— `src-tauri/Cargo.toml` 不参与打包版本号,但放着不改会一直漂移。
+每次发版同时递增 `frontend/native/nsh.json` 的 `build`。安卓将其用作 versionCode，覆盖安装需要比已发布版本更高的值。
 
 ## 流程
 
@@ -29,14 +28,19 @@
 ```bash
 VERSION=0.2.0
 
-sed -i "0,/^version = .*/s//version = \"$VERSION\"/" backend/Cargo.toml
-cd frontend && npm version "$VERSION" --no-git-tag-version && cd ..
-sed -i "s/\"version\": \".*\"/\"version\": \"$VERSION\"/" frontend/src-tauri/tauri.conf.json
-sed -i "0,/^version = .*/s//version = \"$VERSION\"/" frontend/src-tauri/Cargo.toml
-
-# 两个 Cargo.lock 里的版本号也要跟着更新
-cd backend && cargo check --quiet && cd ..
-cd frontend/src-tauri && cargo check --quiet && cd ../..
+export VERSION
+node --input-type=module <<'JS'
+import { readFileSync, writeFileSync } from "node:fs";
+const cargo = "backend/Cargo.toml";
+writeFileSync(cargo, readFileSync(cargo, "utf8").replace(/^version = .*$/m, 'version = "' + process.env.VERSION + '"'));
+const file = "frontend/native/nsh.json";
+const app = JSON.parse(readFileSync(file, "utf8"));
+app.version = process.env.VERSION;
+app.build++;
+writeFileSync(file, JSON.stringify(app, null, 2) + "\n");
+JS
+(cd frontend && npm version "$VERSION" --no-git-tag-version && npm test)
+(cd backend && cargo check --quiet)
 ```
 
 ### 3. 写 CHANGELOG
@@ -66,8 +70,6 @@ git push origin main "v$VERSION"
 6. **android** —— APK
 7. **publish** —— 前面全过之后,把草稿 Release 转正
 
-全流程大约 30–45 分钟,桌面端那几个任务最慢。
-
 中途某个任务挂了,草稿 Release 会带着已经上传的产物停在那里。修好之后在 Actions 页面重跑失败的任务即可,不用删 tag——上传用的是 `--clobber`,重复上传会覆盖。
 
 ### 6. 验证
@@ -86,13 +88,13 @@ docker compose up -d
 curl http://localhost:8080/api/v1/health_check
 ```
 
-Release 页面上确认产物齐全:6 个桌面端文件、1 个 APK、1 个服务端包、1 个 web 包。
+对照[客户端列表](clients.md#下载与升级)检查桌面端、三个架构及通用 APK，以及服务端和 Web 静态包。Windows 始终提供 ZIP，构建机安装 Inno Setup 6 时另有安装程序。
 
 ## 安卓签名
 
-没配签名密钥时,CI 产出的是 `lab-inventory-<版本>-android-universal-unsigned.apk`——**这种包装不到手机上**,安卓会直接拒绝安装。配好之后产出的才是可安装的 `…-android-universal.apk`。
+构建使用 NSH 生成的 APK。配置发布密钥后，工作流对每个架构和通用包重新签名。未设置 `ANDROID_KEYSTORE_BASE64` 时只产出带 `-debug.apk` 后缀的测试包，调试签名可能随构建环境变化。
 
-整个配置只需要做一次,之后每次发版自动生效。
+已有发布密钥时请沿用，首次发版且尚无密钥时才需要生成。
 
 ### 1. 生成密钥库
 
@@ -122,7 +124,7 @@ GitHub secret 只能存文本,所以把二进制的密钥库编码一下:
 
 ```bash
 # Linux / macOS / Git Bash
-base64 -w0 release.jks > release.jks.base64
+base64 < release.jks | tr -d '\r\n' > release.jks.base64
 ```
 
 ```powershell
@@ -130,7 +132,7 @@ base64 -w0 release.jks > release.jks.base64
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("release.jks")) | Set-Content release.jks.base64 -NoNewline
 ```
 
-`-w0` / `-NoNewline` 是关键:不能有换行,否则 CI 那边解码会失败。
+保存 base64 文本时去掉换行。
 
 ### 3. 添加 GitHub secret
 
@@ -143,7 +145,7 @@ base64 -w0 release.jks > release.jks.base64
 | `ANDROID_KEY_ALIAS`         | `lab-inventory`(第 1 步 `-alias` 的值)  |
 | `ANDROID_KEY_PASSWORD`      | 第 1 步设的密钥口令(同上就填一样的)         |
 
-四条缺一不可。少配任何一条,CI 会在日志里给一条 warning 然后继续,产出未签名的包。
+发布签名需要全部四项。配置了密钥库但缺少别名或口令时，签名步骤会失败。
 
 ### 4. 保管好密钥库
 
@@ -153,30 +155,14 @@ base64 -w0 release.jks > release.jks.base64
 
 同时:`release.jks`、`release.jks.base64` **绝对不要提交进 git**。用完把本地的 base64 文件删掉。
 
-### CI 是怎么签的
+### CI 签名与验证
 
-Gradle 那边没有配签名,所以 `tauri android build` 出来的一定是 `-unsigned` 的包。签名是构建之后单独做的:
+工作流将发布密钥解码到临时目录，用 Android Build Tools 的 `apksigner sign` 重新签名，随后对每个输出文件执行 `apksigner verify --print-certs`。密钥文件会在该步骤结束时清理。
 
-```
-zipalign -p -f 4  app-universal-release-unsigned.apk  → 对齐
-apksigner sign --ks release.jks …                     → 签名,去掉 -unsigned 后缀
-apksigner verify --print-certs                        → 验证并打印证书信息
-```
-
-之所以不走 Gradle 的 `signingConfigs`,是因为 `tauri android init` 生成的 `build.gradle.kts` 里根本没有签名配置,而 `gen/` 目录每次构建都重新生成——改了也留不住。
-
-### 验证
-
-发版跑完之后:
-
-1. Release 页面上的 APK 文件名**不带** `-unsigned`
-2. Actions 日志里 "签名 APK" 那一步打印了证书的 Signer 信息
-3. 下载下来装到真机上试一次
-
-也可以本地验证:
+发版后确认正式 APK 没有 `-debug` 后缀，校验证书与上一版一致，再在真机上验证覆盖安装、登录、扫码和附件分享。
 
 ```bash
-$ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs lab-inventory-0.1.0-android-universal.apk
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs lab-inventory-0.2.0-android-universal.apk
 ```
 
 ## 手动触发
