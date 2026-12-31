@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-trixie AS builder
+FROM node:26-trixie AS builder
 WORKDIR /app
 # Pin the CLI to the same Native Shell release as the mobile module and CI.
 RUN case "$(uname -m)" in \
