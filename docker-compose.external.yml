@@ -10,7 +10,7 @@ name: lab-inventory
 
 services:
   backend:
-    image: ghcr.io/spinleft/lab-inventory-backend:${LAB_INVENTORY_VERSION:-0.1.0}
+    image: ghcr.io/spinleft/lab-inventory-backend:${LAB_INVENTORY_VERSION:-0.2.0}
     restart: unless-stopped
     environment:
       APP_ENVIRONMENT: production
@@ -35,7 +35,7 @@ services:
       - attachments:/app/storage
 
   frontend:
-    image: ghcr.io/spinleft/lab-inventory-frontend:${LAB_INVENTORY_VERSION:-0.1.0}
+    image: ghcr.io/spinleft/lab-inventory-frontend:${LAB_INVENTORY_VERSION:-0.2.0}
     restart: unless-stopped
     depends_on:
       - backend

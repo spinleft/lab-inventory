@@ -54,10 +54,10 @@
 
 ### 1. 取得代码
 
-只需要 Compose 文件和 `.env.example`,镜像从 GHCR 拉:
+部署已发布版本时，只需要 Compose 文件和 `.env.example`，镜像从 GHCR 拉取。请用 [Releases](https://github.com/spinleft/lab-inventory/releases) 上已有的标签替换下面的示例。试用尚未发布的代码时，请先[自己构建镜像](#自己构建镜像)。
 
 ```bash
-git clone --depth 1 --branch v0.1.0 https://github.com/spinleft/lab-inventory.git
+git clone --depth 1 --branch v0.2.0 https://github.com/spinleft/lab-inventory.git
 cd lab-inventory
 ```
 
@@ -244,8 +244,8 @@ docker compose -f docker-compose.external.yml up -d
 Release 页面提供 `lab-inventory-server-<版本>-x86_64-linux.tar.gz`,里面是后端二进制、管理命令、配置文件和迁移脚本;`lab-inventory-web-<版本>.tar.gz` 是前端静态文件。
 
 ```bash
-tar -xzf lab-inventory-server-0.1.0-x86_64-linux.tar.gz
-cd lab-inventory-server-0.1.0-x86_64-linux
+tar -xzf lab-inventory-server-0.2.0-x86_64-linux.tar.gz
+cd lab-inventory-server-0.2.0-x86_64-linux
 
 export APP_ENVIRONMENT=production
 export APP_DATABASE__HOST=127.0.0.1
@@ -278,14 +278,14 @@ systemd 单元文件的例子见 [运维文档](operations.md#用-systemd-托管
 
 ## 自己构建镜像
 
-官方镜像只发 `linux/amd64`。ARM 机器(树莓派、Apple Silicon、ARM 云主机)自己构建:
+官方镜像只发 `linux/amd64`。在 ARM 机器上部署或直接试用主分支代码时，可以在仓库根目录构建本地镜像。
 
 ```bash
-docker build -t lab-inventory-backend:local ./backend
-docker build -t lab-inventory-frontend:local ./frontend
+docker build -t ghcr.io/spinleft/lab-inventory-backend:local ./backend
+docker build -t ghcr.io/spinleft/lab-inventory-frontend:local ./frontend
 ```
 
-然后在 `docker-compose.yml` 里把 `image:` 换成本地 tag,或者把注释掉的 `build:` 段打开。
+将 `.env` 中的 `LAB_INVENTORY_VERSION` 设为 `local`，然后运行 `docker compose up -d`。以上命令只在本机创建镜像。
 
 后端镜像的构建**不需要数据库**:编译期的 SQL 校验读的是仓库里 `backend/.sqlx/` 的查询缓存。
 

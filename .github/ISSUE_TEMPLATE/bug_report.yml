@@ -14,7 +14,7 @@ body:
     attributes:
       label: 版本
       description: "`docker compose exec backend lab-inventory-admin version` 的输出"
-      placeholder: "0.1.0"
+      placeholder: "0.2.0"
     validations:
       required: true
 

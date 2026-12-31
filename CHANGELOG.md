@@ -6,6 +6,21 @@
 
 ## [未发布]
 
+## [0.2.0] - 2027-01-01
+
+本次升级不包含新的数据库迁移。
+
+### 变更
+
+- 浏览器、桌面端和安卓端共用 Longbridge Native Shell 界面。移除旧的 React、Vite 和 Tauri 工程，构建、测试和打包命令见[前端开发说明](frontend/README.md)。
+- 工作台和列表采用纸质档案风格。资产、库存、管理表单和过滤条件按内容分组，宽屏并排显示短字段，手机上单列显示。滚动长表单时仍能使用底部操作按钮。
+- 过滤条件支持取消本次编辑。重置资产或库存过滤条件时保留搜索关键词。
+
+### 升级说明
+
+- 同源浏览器首次使用时会迁移服务地址、实验室选择和主题。原生客户端需要重新设置服务地址并登录。
+- 安卓覆盖安装需要沿用原签名。提供 arm64、arm、x86_64 和通用包，停止分发 32 位 x86 包。各平台运行要求见[客户端文档](docs/clients.md)。
+
 ## [0.1.3] - 2026-09-21
 
 资产参数可以改数据类型了 —— 改之前必须逐条给出每一条值怎么迁移,迁移前后的值留在同一条记录里;删除资产参数也不再被引用挡住。另外新增了列出某个参数在各资产上已录入值的接口。
@@ -132,5 +147,8 @@
 - 没有生成式的 OpenAPI 文档
 - 客户端不支持离线使用,也没有自动更新
 
-[未发布]: https://github.com/spinleft/lab-inventory/compare/v0.1.0...HEAD
+[未发布]: https://github.com/spinleft/lab-inventory/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/spinleft/lab-inventory/releases/tag/v0.1.3
+[0.1.2]: https://github.com/spinleft/lab-inventory/releases/tag/v0.1.2
+[0.1.1]: https://github.com/spinleft/lab-inventory/releases/tag/v0.1.1
 [0.1.0]: https://github.com/spinleft/lab-inventory/releases/tag/v0.1.0

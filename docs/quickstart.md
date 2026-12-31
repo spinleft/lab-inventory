@@ -24,6 +24,8 @@ INITIAL_ROOT_PASSWORD=local-trial-root-password
 COOKIE_SECURE=false
 ```
 
+如果当前分支的版本尚未发布到 GHCR，请先按[本地构建说明](deployment.md#自己构建镜像)构建两个镜像，并将 `.env` 中的 `LAB_INVENTORY_VERSION` 设为 `local`。
+
 ```bash
 docker compose up -d
 docker compose logs -f backend

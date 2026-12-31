@@ -38,7 +38,7 @@ services:
       retries: 10
 
   backend:
-    image: ghcr.io/spinleft/lab-inventory-backend:${LAB_INVENTORY_VERSION:-0.1.0}
+    image: ghcr.io/spinleft/lab-inventory-backend:${LAB_INVENTORY_VERSION:-0.2.0}
     # 本地构建镜像时取消注释,并把上面的 image 当作构建产物的 tag。
     # build:
     #   context: ./backend
@@ -74,7 +74,7 @@ services:
       - attachments:/app/storage
 
   frontend:
-    image: ghcr.io/spinleft/lab-inventory-frontend:${LAB_INVENTORY_VERSION:-0.1.0}
+    image: ghcr.io/spinleft/lab-inventory-frontend:${LAB_INVENTORY_VERSION:-0.2.0}
     # build:
     #   context: ./frontend
     restart: unless-stopped

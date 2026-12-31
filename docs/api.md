@@ -271,4 +271,4 @@ curl -b jar -sX POST $BASE/local/assets/$ASSET/inventory-items \
 curl -b jar -s "$BASE/local/inventory-items?limit=20"
 ```
 
-> 请求体的具体字段以代码为准:每个资源的字段定义在 `backend/src/routes/<资源>/model.rs`,校验规则在 `backend/src/domain/`。0.1 版本还没有生成式的 OpenAPI 文档。
+> 请求体的具体字段以代码为准。每个资源的字段定义在 `backend/src/routes/<资源>/model.rs`，校验规则在 `backend/src/domain/`。当前版本还没有生成式的 OpenAPI 文档。

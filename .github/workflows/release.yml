@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要发布的 tag,例如 v0.1.0"
+        description: "要发布的 tag，例如 v0.2.0"
         required: true
 
 # 产物先传进草稿 Release,全部就绪后最后一步才发布出去。

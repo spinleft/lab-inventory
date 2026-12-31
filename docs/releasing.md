@@ -17,6 +17,8 @@
 
 每次发版同时递增 `frontend/native/nsh.json` 的 `build`。安卓将其用作 versionCode，覆盖安装需要比已发布版本更高的值。
 
+同步更新 `.env.example`、`docker-compose.yml` 和 `docker-compose.external.yml` 中的 `LAB_INVENTORY_VERSION` 默认值，确保新部署使用同一版本的前后端镜像。镜像发布前可以[在本地构建](deployment.md#自己构建镜像)。
+
 ## 流程
 
 ### 1. 确认 main 是绿的
