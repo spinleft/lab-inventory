@@ -6,17 +6,35 @@
       {
         "ordinal": 0,
         "name": "asset_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "asset_id"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "laboratory_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "laboratory_id"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "tracking_mode",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "assets",
+            "name": "tracking_mode"
+          }
+        }
       }
     ],
     "parameters": {
