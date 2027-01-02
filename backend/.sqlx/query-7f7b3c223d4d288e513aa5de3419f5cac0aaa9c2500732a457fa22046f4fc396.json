@@ -6,17 +6,35 @@
       {
         "ordinal": 0,
         "name": "storage_key",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "files",
+            "name": "storage_key"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "original_file_name",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "files",
+            "name": "original_file_name"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "mime_type",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "files",
+            "name": "mime_type"
+          }
+        }
       }
     ],
     "parameters": {

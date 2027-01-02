@@ -173,7 +173,7 @@ async fn fetch_asset_count(
 }
 
 fn push_asset_filters(
-    builder: &mut QueryBuilder<'_, Postgres>,
+    builder: &mut QueryBuilder<Postgres>,
     laboratory_id: LaboratoryId,
     query: &ListAssetsQuery,
     parameter_filters: &[ParameterFilter],

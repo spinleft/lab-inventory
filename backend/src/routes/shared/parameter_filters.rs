@@ -160,7 +160,7 @@ fn required_unit_ids(
 }
 
 pub(crate) fn push_parameter_filters(
-    builder: &mut QueryBuilder<'_, Postgres>,
+    builder: &mut QueryBuilder<Postgres>,
     asset_id_expression: &str,
     filters: &[ParameterFilter],
 ) {

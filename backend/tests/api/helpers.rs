@@ -62,9 +62,9 @@ impl Drop for TestApp {
             // actix worker threads that outlive the test runtime, so nothing on
             // this side can ever close it.
             let _ = connection
-                .execute(
-                    format!(r#"DROP DATABASE IF EXISTS "{database_name}" WITH (FORCE);"#).as_str(),
-                )
+                .execute(sqlx::AssertSqlSafe(format!(
+                    r#"DROP DATABASE IF EXISTS "{database_name}" WITH (FORCE);"#
+                )))
                 .await;
             let _ = connection.close().await;
         });
@@ -373,7 +373,7 @@ impl TestApp {
             return format!("/api/v1/local/{}", tail.trim_matches('/'));
         }
         let query = format!("SELECT laboratory_id FROM {table} WHERE {id_column} = $1");
-        let laboratory_id = sqlx::query_scalar::<_, Uuid>(&query)
+        let laboratory_id = sqlx::query_scalar::<_, Uuid>(sqlx::AssertSqlSafe(query))
             .bind(resource_id)
             .fetch_optional(&self.db_pool)
             .await
@@ -1709,7 +1709,10 @@ async fn configure_database(config: &DatabaseSettings) {
         .await
         .expect("Failed to connect to Postgres.");
     connection
-        .execute(format!(r#"CREATE DATABASE "{}";"#, config.database_name).as_str())
+        .execute(sqlx::AssertSqlSafe(format!(
+            r#"CREATE DATABASE "{}";"#,
+            config.database_name
+        )))
         .await
         .expect("Failed to create database.");
     connection

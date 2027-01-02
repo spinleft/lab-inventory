@@ -117,7 +117,7 @@ pub(super) async fn count_assets(
 }
 
 fn push_asset_filters(
-    builder: &mut QueryBuilder<'_, Postgres>,
+    builder: &mut QueryBuilder<Postgres>,
     laboratory_id: Uuid,
     params: &HashMap<String, String>,
 ) {
@@ -172,10 +172,10 @@ pub(super) async fn fetch_asset(
     laboratory_id: Uuid,
     asset_id: Uuid,
 ) -> Result<Option<AssetPublicRow>, anyhow::Error> {
-    sqlx::query_as::<_, AssetPublicRow>(&format!(
+    sqlx::query_as::<_, AssetPublicRow>(sqlx::AssertSqlSafe(format!(
         "{} WHERE assets.laboratory_id = $1 AND assets.asset_id = $2",
         asset_select()
-    ))
+    )))
     .bind(laboratory_id)
     .bind(asset_id)
     .fetch_optional(pool)
@@ -255,7 +255,7 @@ pub(super) async fn count_inventory_items(
 }
 
 fn push_inventory_filters(
-    builder: &mut QueryBuilder<'_, Postgres>,
+    builder: &mut QueryBuilder<Postgres>,
     laboratory_id: Uuid,
     params: &HashMap<String, String>,
 ) {
@@ -301,10 +301,10 @@ pub(super) async fn fetch_inventory_item(
     laboratory_id: Uuid,
     inventory_item_id: Uuid,
 ) -> Result<Option<InventoryItemPublicRow>, anyhow::Error> {
-    sqlx::query_as::<_, InventoryItemPublicRow>(&format!(
+    sqlx::query_as::<_, InventoryItemPublicRow>(sqlx::AssertSqlSafe(format!(
         "{} WHERE asset_inventory_items.laboratory_id = $1 AND asset_inventory_items.inventory_item_id = $2",
         inventory_item_select()
-    ))
+    )))
     .bind(laboratory_id)
     .bind(inventory_item_id)
     .fetch_optional(pool)
@@ -317,10 +317,10 @@ pub(super) async fn fetch_inventory_items_for_asset(
     laboratory_id: Uuid,
     asset_id: Uuid,
 ) -> Result<Vec<InventoryItemPublicRow>, anyhow::Error> {
-    sqlx::query_as::<_, InventoryItemPublicRow>(&format!(
+    sqlx::query_as::<_, InventoryItemPublicRow>(sqlx::AssertSqlSafe(format!(
         "{} WHERE asset_inventory_items.laboratory_id = $1 AND asset_inventory_items.asset_id = $2 ORDER BY asset_inventory_items.created_at, asset_inventory_items.inventory_item_id",
         inventory_item_select()
-    ))
+    )))
     .bind(laboratory_id)
     .bind(asset_id)
     .fetch_all(pool)
@@ -609,9 +609,9 @@ pub(super) async fn fetch_laboratory_attachments(
     limit: i64,
     offset: i64,
 ) -> Result<Vec<AttachmentPublicRow>, anyhow::Error> {
-    sqlx::query_as::<_, AttachmentPublicRow>(&attachment_select(
+    sqlx::query_as::<_, AttachmentPublicRow>(sqlx::AssertSqlSafe(attachment_select(
         "WHERE assignments.laboratory_id = $1 AND assignments.is_public ORDER BY assignments.created_at DESC, assignments.attachment_id LIMIT $2 OFFSET $3",
-    ))
+    )))
     .bind(laboratory_id)
     .bind(limit)
     .bind(offset)
@@ -625,9 +625,9 @@ pub(super) async fn fetch_asset_attachments(
     laboratory_id: Uuid,
     asset_id: Uuid,
 ) -> Result<Vec<AttachmentPublicRow>, anyhow::Error> {
-    sqlx::query_as::<_, AttachmentPublicRow>(&attachment_select(
+    sqlx::query_as::<_, AttachmentPublicRow>(sqlx::AssertSqlSafe(attachment_select(
         "WHERE assignments.laboratory_id = $1 AND assignments.asset_id = $2 AND assignments.is_public ORDER BY assignments.created_at DESC, assignments.attachment_id",
-    ))
+    )))
     .bind(laboratory_id)
     .bind(asset_id)
     .fetch_all(pool)
@@ -640,9 +640,9 @@ pub(super) async fn fetch_inventory_item_attachments(
     laboratory_id: Uuid,
     inventory_item_id: Uuid,
 ) -> Result<Vec<AttachmentPublicRow>, anyhow::Error> {
-    sqlx::query_as::<_, AttachmentPublicRow>(&attachment_select(
+    sqlx::query_as::<_, AttachmentPublicRow>(sqlx::AssertSqlSafe(attachment_select(
         "WHERE assignments.laboratory_id = $1 AND assignments.inventory_item_id = $2 AND assignments.is_public ORDER BY assignments.created_at DESC, assignments.attachment_id",
-    ))
+    )))
     .bind(laboratory_id)
     .bind(inventory_item_id)
     .fetch_all(pool)
@@ -655,9 +655,9 @@ pub(super) async fn fetch_attachment(
     laboratory_id: Uuid,
     attachment_id: Uuid,
 ) -> Result<Option<AttachmentPublicRow>, anyhow::Error> {
-    sqlx::query_as::<_, AttachmentPublicRow>(&attachment_select(
+    sqlx::query_as::<_, AttachmentPublicRow>(sqlx::AssertSqlSafe(attachment_select(
         "WHERE assignments.laboratory_id = $1 AND assignments.attachment_id = $2 AND assignments.is_public",
-    ))
+    )))
     .bind(laboratory_id)
     .bind(attachment_id)
     .fetch_optional(pool)

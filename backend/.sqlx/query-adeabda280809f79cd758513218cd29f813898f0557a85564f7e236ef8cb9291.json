@@ -6,47 +6,101 @@
       {
         "ordinal": 0,
         "name": "unit_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "unit_id"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "laboratory_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "laboratory_id"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "code",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "code"
+          }
+        }
       },
       {
         "ordinal": 3,
         "name": "name",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "name"
+          }
+        }
       },
       {
         "ordinal": 4,
         "name": "symbol",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "symbol"
+          }
+        }
       },
       {
         "ordinal": 5,
         "name": "dimension",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "dimension"
+          }
+        }
       },
       {
         "ordinal": 6,
         "name": "scale_to_base",
-        "type_info": "Float8"
+        "type_info": "Float8",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "scale_to_base"
+          }
+        }
       },
       {
         "ordinal": 7,
         "name": "allow_decimal",
-        "type_info": "Bool"
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "allow_decimal"
+          }
+        }
       },
       {
         "ordinal": 8,
         "name": "created_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "units",
+            "name": "created_at"
+          }
+        }
       }
     ],
     "parameters": {
