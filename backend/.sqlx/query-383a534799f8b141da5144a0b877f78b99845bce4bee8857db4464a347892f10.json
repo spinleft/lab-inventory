@@ -6,62 +6,134 @@
       {
         "ordinal": 0,
         "name": "printer_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "printer_id"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "laboratory_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "laboratory_id"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "name",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "name"
+          }
+        }
       },
       {
         "ordinal": 3,
         "name": "host",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "host"
+          }
+        }
       },
       {
         "ordinal": 4,
         "name": "port",
-        "type_info": "Int4"
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "port"
+          }
+        }
       },
       {
         "ordinal": 5,
         "name": "model",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "model"
+          }
+        }
       },
       {
         "ordinal": 6,
         "name": "media_kind",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "media_kind"
+          }
+        }
       },
       {
         "ordinal": 7,
         "name": "media_width_mm",
-        "type_info": "Int4"
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "media_width_mm"
+          }
+        }
       },
       {
         "ordinal": 8,
         "name": "media_length_mm",
-        "type_info": "Int4"
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "media_length_mm"
+          }
+        }
       },
       {
         "ordinal": 9,
         "name": "auto_cut",
-        "type_info": "Bool"
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "auto_cut"
+          }
+        }
       },
       {
         "ordinal": 10,
         "name": "created_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "created_at"
+          }
+        }
       },
       {
         "ordinal": 11,
         "name": "updated_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "label_printers",
+            "name": "updated_at"
+          }
+        }
       }
     ],
     "parameters": {
